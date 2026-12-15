@@ -35,7 +35,7 @@ fn spawn_player(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut ma
     ))
     .with_children(|p| {
         p.spawn((
-            Camera3d::default(),
+            //Camera3d::default(),
             Transform::from_xyz(-0.5, 10.0, 15.0).looking_at(Vec3::ZERO, Dir3::Y),
         ));
     });

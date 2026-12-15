@@ -14,15 +14,32 @@ use bevy::prelude::*;
 
 mod player;
 mod psx;
+mod camera;
 
 use player::PlayerPlugin;
+use psx::PixelPlugin;
+use crate::camera::CameraPlugin;
 
 fn main() {
     App::new()
         // Enable physics
-        .add_plugins((DefaultPlugins, PhysicsPlugins::default()))
+        .add_plugins(
+            DefaultPlugins
+                .set(ImagePlugin::default_nearest())
+                .set(WindowPlugin {
+                    primary_window: Some(Window {
+                        title: "GTA VI - RETRO".into(),
+                        fit_canvas_to_parent: true,
+                        ..default()
+                    }),
+                    ..default()
+                })
+        )
+        .add_plugins(PhysicsPlugins::default())
         .add_plugins((
             PlayerPlugin,
+            PixelPlugin,
+            CameraPlugin,
         ))
         .add_systems(Startup, setup)
         .run();
@@ -36,18 +53,20 @@ fn setup(
     // Static physics object with a collision shape
     commands.spawn((
         RigidBody::Static,
-        Collider::cylinder(4.0, 0.1),
-        Mesh3d(meshes.add(Cylinder::new(4.0, 0.1))),
+        Collider::cylinder(8.0, 0.1),
+        Mesh3d(meshes.add(Cylinder::new(8.0, 0.1))),
         MeshMaterial3d(materials.add(Color::WHITE)),
     ));
 
     // Light
     commands.spawn((
-        PointLight {
+        DirectionalLight {
+            color: Color::srgb(1.0, 0.88, 0.7),
+            illuminance: 7000.0,
             shadow_maps_enabled: true,
             ..default()
         },
-        Transform::from_xyz(4.0, 8.0, 4.0),
+        Transform::from_xyz(10.0, 5.0, 3.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));
 
     commands.spawn((
