@@ -15,10 +15,11 @@ use bevy::prelude::*;
 mod player;
 mod psx;
 mod camera;
+mod car;
 
 use player::PlayerPlugin;
 use psx::PixelPlugin;
-use crate::camera::CameraPlugin;
+use crate::{camera::CameraPlugin, car::CarPlugin};
 
 fn main() {
     App::new()
@@ -40,6 +41,7 @@ fn main() {
             PlayerPlugin,
             PixelPlugin,
             CameraPlugin,
+            CarPlugin,
         ))
         .add_systems(Startup, setup)
         .run();
