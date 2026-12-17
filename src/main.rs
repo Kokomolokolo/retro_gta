@@ -16,6 +16,7 @@ mod player;
 mod psx;
 mod camera;
 mod car;
+mod hud;
 
 use player::PlayerPlugin;
 use psx::PixelPlugin;
@@ -36,12 +37,13 @@ fn main() {
                     ..default()
                 })
         )
-        .add_plugins(PhysicsPlugins::default())
+        .add_plugins(PhysicsPlugins::default().set(PhysicsInterpolationPlugin::extrapolate_all()))
         .add_plugins((
             PlayerPlugin,
             PixelPlugin,
             CameraPlugin,
             CarPlugin,
+            PhysicsDebugPlugin::default(),
         ))
         .add_systems(Startup, setup)
         .run();
@@ -55,9 +57,19 @@ fn setup(
     // Static physics object with a collision shape
     commands.spawn((
         RigidBody::Static,
-        Collider::cylinder(8.0, 0.1),
-        Mesh3d(meshes.add(Cylinder::new(8.0, 0.1))),
+        Collider::cylinder(50.0, 0.1),
+        Mesh3d(meshes.add(Cylinder::new(50.0, 0.1))),
         MeshMaterial3d(materials.add(Color::WHITE)),
+    ));
+    // Weiter Map Sachen
+    let house_1 = Vec3::new(5.0, 3.0, 5.0);
+    let house_2 = Vec3::new(7.0, 2.5, 4.0);
+    commands.spawn((
+        RigidBody::Static,
+        Collider::cuboid(house_1.x, house_1.y, house_1.z),
+        Mesh3d(meshes.add(Cuboid::new(house_1.x, house_1.y, house_1.z))),
+        MeshMaterial3d(materials.add(Color::srgb(0.5, 0.5, 0.5))),
+        Transform::from_xyz(10.0, 5.0, -5.0),
     ));
 
     // Light
