@@ -43,9 +43,10 @@ fn main() {
             PixelPlugin,
             CameraPlugin,
             CarPlugin,
-            PhysicsDebugPlugin::default(),
+            //PhysicsDebugPlugin::default(),
         ))
         .add_systems(Startup, setup)
+        .add_systems(Update, spawn_a_ton_of_cubes)
         .run();
 }
 
@@ -62,14 +63,30 @@ fn setup(
         MeshMaterial3d(materials.add(Color::WHITE)),
     ));
     // Weiter Map Sachen
-    let house_1 = Vec3::new(5.0, 3.0, 5.0);
+    let house_1 = Vec3::new(5.0, 5.0, 5.0);
     let house_2 = Vec3::new(7.0, 2.5, 4.0);
     commands.spawn((
         RigidBody::Static,
         Collider::cuboid(house_1.x, house_1.y, house_1.z),
         Mesh3d(meshes.add(Cuboid::new(house_1.x, house_1.y, house_1.z))),
         MeshMaterial3d(materials.add(Color::srgb(0.5, 0.5, 0.5))),
-        Transform::from_xyz(10.0, 5.0, -5.0),
+        Transform::from_xyz(10.0, 0.0, -5.0),
+    ));
+    commands.spawn((
+        RigidBody::Static,
+        Collider::cuboid(house_2.x, house_2.y, house_2.z),
+        Mesh3d(meshes.add(Cuboid::new(house_2.x, house_2.y, house_2.z))),
+        MeshMaterial3d(materials.add(Color::srgb(0.5, 0.5, 0.5))),
+        Transform::from_xyz(-5.0, 0.0, 10.0),
+    ));
+    let size = Vec3::new(6.0, 0.2, 8.0);
+    commands.spawn((
+        RigidBody::Static,
+        Collider::cuboid(size.x, size.y, size.z),
+        Mesh3d(meshes.add(Cuboid::from_size(size))),
+        MeshMaterial3d(materials.add(Color::srgb(0.5, 0.5, 0.5))),
+        Transform::from_xyz(3.0, 1.0, -15.0)
+            .with_rotation(Quat::from_rotation_x(15_f32.to_radians())),
     ));
 
     // Light
@@ -91,4 +108,36 @@ fn setup(
         MeshMaterial3d(materials.add(Color::srgb_u8(124, 144, 255))),
         Transform::from_xyz(0.0, 4.0, 0.0),
     ));
+}
+
+fn spawn_a_ton_of_cubes(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    keys: Res<ButtonInput<KeyCode>>,
+) {
+    if !keys.just_pressed(KeyCode::KeyG) { return; }
+    for i in -15..15 {
+        for j in -15..15 {
+            if j % 2 == 0 {
+                commands.spawn((
+                    RigidBody::Dynamic,
+                    Collider::cuboid(1.0, 1.0, 1.0),
+                    AngularVelocity(Vec3::new(2.5, 3.5, 1.5)),
+                    Mesh3d(meshes.add(Cuboid::from_length(1.0))),
+                    MeshMaterial3d(materials.add(Color::srgb_u8(124, 144, 255))),
+                    Transform::from_xyz(0.0 + j as f32 / 0.5, 4.0 + i as f32 / 0.5, 0.0 - j as f32 / 0.5),
+                ));
+            } else {
+                commands.spawn((
+                    RigidBody::Dynamic,
+                    Collider::cuboid(1.0, 1.0, 1.0),
+                    AngularVelocity(Vec3::new(2.5, 3.5, 1.5)),
+                    Mesh3d(meshes.add(Cuboid::from_length(1.0))),
+                    MeshMaterial3d(materials.add(Color::srgb_u8(124, 144, 255))),
+                    Transform::from_xyz(0.0 - j as f32 / 0.5, 4.0 + i as f32 / 0.5, 0.0 + j as f32 / 0.5),
+                ));
+            }
+        }
+    }
 }

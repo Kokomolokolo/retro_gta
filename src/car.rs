@@ -54,7 +54,7 @@ pub fn spawn_car(
         Transform::from_xyz(3.0, 2.0, 0.0),
     )).with_child((
         WorldAssetRoot(assets_server.load(
-            GltfAssetLabel::Scene(0).from_asset("cars/sedan.glb")
+            GltfAssetLabel::Scene(0).from_asset("cars/race.glb")
         )),
         Transform::from_xyz(0.0, -0.85, 0.0)
             .with_rotation(Quat::from_rotation_y(std::f32::consts::PI))
