@@ -17,6 +17,7 @@ mod psx;
 mod camera;
 mod car;
 mod hud;
+mod health;
 
 use player::PlayerPlugin;
 use psx::PixelPlugin;
@@ -58,8 +59,8 @@ fn setup(
     // Static physics object with a collision shape
     commands.spawn((
         RigidBody::Static,
-        Collider::cylinder(50.0, 0.1),
-        Mesh3d(meshes.add(Cylinder::new(50.0, 0.1))),
+        Collider::cylinder(80.0, 0.1),
+        Mesh3d(meshes.add(Cylinder::new(80.0, 0.1))),
         MeshMaterial3d(materials.add(Color::WHITE)),
     ));
     // Weiter Map Sachen
@@ -119,25 +120,14 @@ fn spawn_a_ton_of_cubes(
     if !keys.just_pressed(KeyCode::KeyG) { return; }
     for i in -15..15 {
         for j in -15..15 {
-            if j % 2 == 0 {
-                commands.spawn((
-                    RigidBody::Dynamic,
-                    Collider::cuboid(1.0, 1.0, 1.0),
-                    AngularVelocity(Vec3::new(2.5, 3.5, 1.5)),
-                    Mesh3d(meshes.add(Cuboid::from_length(1.0))),
-                    MeshMaterial3d(materials.add(Color::srgb_u8(124, 144, 255))),
-                    Transform::from_xyz(0.0 + j as f32 / 0.5, 4.0 + i as f32 / 0.5, 0.0 - j as f32 / 0.5),
-                ));
-            } else {
-                commands.spawn((
-                    RigidBody::Dynamic,
-                    Collider::cuboid(1.0, 1.0, 1.0),
-                    AngularVelocity(Vec3::new(2.5, 3.5, 1.5)),
-                    Mesh3d(meshes.add(Cuboid::from_length(1.0))),
-                    MeshMaterial3d(materials.add(Color::srgb_u8(124, 144, 255))),
-                    Transform::from_xyz(0.0 - j as f32 / 0.5, 4.0 + i as f32 / 0.5, 0.0 + j as f32 / 0.5),
-                ));
-            }
+            commands.spawn((
+                RigidBody::Dynamic,
+                Collider::cuboid(1.0, 1.0, 1.0),
+                AngularVelocity(Vec3::new(2.5, 3.5, 1.5)),
+                Mesh3d(meshes.add(Cuboid::from_length(1.0))),
+                MeshMaterial3d(materials.add(Color::srgb_u8(124, 144, 255))),
+                Transform::from_xyz(0.0 + j as f32 / 0.5, 10.0, 0.0 - i as f32 / 0.5),
+            ));
         }
     }
 }

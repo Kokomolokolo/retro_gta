@@ -3,7 +3,7 @@ use std::default;
 use avian3d::{collision::collider::{Collider, ColliderDisabled}, dynamics::rigid_body::{LockedAxes, RigidBody, RigidBodyDisabled}};
 use bevy::prelude::*;
 
-use crate::{car::Car, player::movement::walk};
+use crate::{car::{Car, Wreck}, player::movement::walk};
 
 pub struct PlayerPlugin;
 
@@ -76,13 +76,15 @@ pub fn enter_car(
 pub fn exit_car(
     keys: Res<ButtonInput<KeyCode>>,
     player: Single<(Entity, &mut Transform), With<Player>>,
-    car: Single<(Entity, &Transform),(With<Driving>, With<Car>, Without<Player>)>,
+    car: Single<(Entity, &Transform, Has<Wreck>),(With<Driving>, With<Car>, Without<Player>)>,
     mut next: ResMut<NextState<PlayerState>>,
     mut commands: Commands,
 ) {
-    if !keys.just_pressed(KeyCode::KeyF) { return; }
+    let (car, car_t, is_wrecked) = *car;
+    
+    if !keys.just_pressed(KeyCode::KeyF) && !is_wrecked { return; }
+    
     let (player, mut player_t) = player.into_inner();
-    let (car, car_t) = *car;
 
     player_t.translation =
         car_t.translation + Vec3::new(-2.0, 0.0, 0.5);
@@ -94,5 +96,3 @@ pub fn exit_car(
     commands.entity(car).remove::<Driving>();
     next.set(PlayerState::OnFoot);
 }
-
-
