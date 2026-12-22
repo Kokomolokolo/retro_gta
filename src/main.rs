@@ -18,10 +18,11 @@ mod camera;
 mod car;
 mod hud;
 mod health;
+mod explosion;
 
 use player::PlayerPlugin;
 use psx::PixelPlugin;
-use crate::{camera::CameraPlugin, car::CarPlugin};
+use crate::{camera::CameraPlugin, car::CarPlugin, explosion::ExplosionPlugin, health::HealthPlugin};
 
 fn main() {
     App::new()
@@ -44,6 +45,8 @@ fn main() {
             PixelPlugin,
             CameraPlugin,
             CarPlugin,
+            ExplosionPlugin,
+            HealthPlugin
             //PhysicsDebugPlugin::default(),
         ))
         .add_systems(Startup, setup)

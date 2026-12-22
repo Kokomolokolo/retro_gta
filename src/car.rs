@@ -3,7 +3,7 @@ use std::time::Duration;
 use bevy::prelude::*;
 use avian3d::prelude::*;
 
-use crate::{health::Health, player::Driving};
+use crate::{explosion::Explosion, health::Health, player::Driving};
 
 pub struct CarPlugin;
 
@@ -182,7 +182,7 @@ fn crash_damage(
 
 fn smoke(
     time: Res<Time>,
-    cars: Query<(&Transform, &Health, &mut SmokeTimer), With<Car>>,
+    cars: Query<(&Transform, &Health, &mut SmokeTimer), (With<Car>, Without<Wreck>)>,
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut material: ResMut<Assets<StandardMaterial>>,
@@ -233,7 +233,7 @@ fn check_for_kaputt_car(
     cars: Query<(&Car, &Health, Entity, Has<Driving>), Without<Wreck>>,
     mut commands: Commands,
 ) {
-    for (_car, health, entity, is_driven) in cars {
+    for (_car, health, entity, _is_driven) in cars {
         if health.0 < 0.0 {
             commands.entity(entity).insert(Wreck);
         }
@@ -241,12 +241,14 @@ fn check_for_kaputt_car(
 }
 
 fn destroy_car(
-    cars: Query<Entity, (With<Car>, With<Wreck>, Added<Wreck>)>,
+    cars: Query<(Entity, &Transform), (With<Car>, With<Wreck>, Added<Wreck>)>,
     mut mesh_mats: Query<&mut MeshMaterial3d<StandardMaterial>>,
     children: Query<&Children>,
     mut materials: ResMut<Assets<StandardMaterial>>,
+    mut explosion: MessageWriter<Explosion>,
 ) {
-    for car in &cars {
+    for (car, transform) in &cars {
+        explosion.write(Explosion { center: transform.translation, strength: 8.0, impulse: 1200.0, damage: 20.0, source: Some(car) });
         for child in children.iter_descendants(car) {
             let Ok(mut handle) = mesh_mats.get_mut(child) else { continue; };
             let Some(original) = materials.get(&handle.0) else { continue; };

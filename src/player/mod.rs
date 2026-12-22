@@ -3,7 +3,7 @@ use std::default;
 use avian3d::{collision::collider::{Collider, ColliderDisabled}, dynamics::rigid_body::{LockedAxes, RigidBody, RigidBodyDisabled}};
 use bevy::prelude::*;
 
-use crate::{car::{Car, Wreck}, player::movement::walk};
+use crate::{car::{Car, Wreck}, explosion::Explosion, player::movement::walk};
 
 pub struct PlayerPlugin;
 
@@ -13,7 +13,7 @@ impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         app.init_state::<PlayerState>();
         app.add_systems(Startup, spawn_player);
-        app.add_systems(Update, (walk, enter_car).run_if(in_state(PlayerState::OnFoot)));
+        app.add_systems(Update, (walk, enter_car, explode_around_player).run_if(in_state(PlayerState::OnFoot)));
         app.add_systems(Update, exit_car.run_if(in_state(PlayerState::Driving)));
     }
 }
@@ -95,4 +95,14 @@ pub fn exit_car(
 
     commands.entity(car).remove::<Driving>();
     next.set(PlayerState::OnFoot);
+}
+
+fn explode_around_player(
+    keys: Res<ButtonInput<KeyCode>>,
+    mut explode: MessageWriter<Explosion>,
+    player: Single<(&mut Transform, Entity), With<Player>>,
+) {
+    if keys.just_pressed(KeyCode::KeyE) {
+        explode.write(Explosion { center: player.0.translation, strength: 15.0, impulse: 100.0, damage: 10.0, source: Some(player.1) });
+    }
 }
