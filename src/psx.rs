@@ -2,7 +2,7 @@ use bevy::{camera::{RenderTarget, visibility::RenderLayers}, prelude::*, render:
 
 use crate::camera::CAM_OFFSET;
 
-const RES_HEIGHT: u32 = 320;
+const RES_HEIGHT: u32 = 420;
 const RES_WIDTH: u32 = RES_HEIGHT * 16 / 9;
 
 const PIXEL_LAYER: RenderLayers = RenderLayers::layer(0); // Spielwelt (low-res)

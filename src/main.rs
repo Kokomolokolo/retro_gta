@@ -19,10 +19,11 @@ mod car;
 mod hud;
 mod health;
 mod explosion;
+mod map;
 
 use player::PlayerPlugin;
 use psx::PixelPlugin;
-use crate::{camera::CameraPlugin, car::CarPlugin, explosion::ExplosionPlugin, health::HealthPlugin};
+use crate::{camera::CameraPlugin, car::{Car, CarPlugin}, explosion::{Explosion, ExplosionPlugin}, health::{Health, HealthPlugin}, map::MapPlugin};
 
 fn main() {
     App::new()
@@ -46,11 +47,12 @@ fn main() {
             CameraPlugin,
             CarPlugin,
             ExplosionPlugin,
-            HealthPlugin
-            //PhysicsDebugPlugin::default(),
+            HealthPlugin,
+            MapPlugin,
+            // PhysicsDebugPlugin::default(),
         ))
         .add_systems(Startup, setup)
-        .add_systems(Update, spawn_a_ton_of_cubes)
+        .add_systems(Update, (spawn_a_ton_of_cubes, die_with_explosion))
         .run();
 }
 
@@ -58,14 +60,31 @@ fn setup(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
+    assets_server: Res<AssetServer>,
 ) {
-    // Static physics object with a collision shape
+    // Die Map
     commands.spawn((
         RigidBody::Static,
-        Collider::cylinder(80.0, 0.1),
-        Mesh3d(meshes.add(Cylinder::new(80.0, 0.1))),
-        MeshMaterial3d(materials.add(Color::WHITE)),
+        // Mesh3d(meshes.add(Cylinder::new(80.0, 0.1))),
+        WorldAssetRoot(assets_server.load(
+            GltfAssetLabel::Scene(0).from_asset("map.glb")
+        )),
+        ColliderConstructorHierarchy::new(ColliderConstructor::TrimeshFromMeshWithConfig(
+            TrimeshFlags::FIX_INTERNAL_EDGES,
+        )),
     ));
+    // Wasser
+    commands.spawn((
+        Mesh3d(meshes.add(Plane3d::default().mesh().size(1500.0, 1000.0))),
+        MeshMaterial3d(materials.add(StandardMaterial{
+            base_color: Color::srgba(0.2, 0.2, 0.8, 0.6),
+            alpha_mode: AlphaMode::Blend,
+            perceptual_roughness: 0.2,
+            ..default()
+        })),
+        Transform::from_xyz(0.0, -0.5, 0.0),
+    ));
+    
     // Weiter Map Sachen
     let house_1 = Vec3::new(5.0, 5.0, 5.0);
     let house_2 = Vec3::new(7.0, 2.5, 4.0);
@@ -112,6 +131,8 @@ fn setup(
         MeshMaterial3d(materials.add(Color::srgb_u8(124, 144, 255))),
         Transform::from_xyz(0.0, 4.0, 0.0),
     ));
+
+    commands.insert_resource(ClearColor(Color::srgb(0.2, 0.2, 0.8)));
 }
 
 fn spawn_a_ton_of_cubes(
@@ -124,6 +145,7 @@ fn spawn_a_ton_of_cubes(
     for i in -15..15 {
         for j in -15..15 {
             commands.spawn((
+                Health(10.0),
                 RigidBody::Dynamic,
                 Collider::cuboid(1.0, 1.0, 1.0),
                 AngularVelocity(Vec3::new(2.5, 3.5, 1.5)),
@@ -131,6 +153,20 @@ fn spawn_a_ton_of_cubes(
                 MeshMaterial3d(materials.add(Color::srgb_u8(124, 144, 255))),
                 Transform::from_xyz(0.0 + j as f32 / 0.5, 10.0, 0.0 - i as f32 / 0.5),
             ));
+        }
+    }
+}
+
+// temp only
+fn die_with_explosion(
+    thing: Query<(&Health, &Transform, Entity), Without<Car>>,
+    mut explosion: MessageWriter<Explosion>,
+    mut commands: Commands,
+) {
+    for a in thing {
+        if a.0.0 < 0.0 {
+            explosion.write(Explosion { center: a.1.translation, strength: 5.0, impulse: 100.0, damage: 20.0, source: Some(a.2)});
+            commands.entity(a.2).despawn();
         }
     }
 }

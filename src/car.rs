@@ -11,7 +11,7 @@ impl Plugin for CarPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, spawn_car);
         app.add_systems(FixedUpdate, (drive, flip_car, crash_damage));
-        app.add_systems(Update, (debug_place_car, smoke, update_smoke, check_for_kaputt_car, destroy_car));
+        app.add_systems(Update, (debug_place_car, smoke, update_smoke, check_for_kaputt_car, destroy_car, check_for_explosion_timer));
     }
 }
 #[derive(Component)]
@@ -39,6 +39,9 @@ const CRASH_THRESHOLD: f32 = 6.0; // in m/s
 
 #[derive(Component)]
 pub struct SmokeTimer(Timer);
+
+#[derive(Component)]
+pub struct DeathTimer(Timer);
 
 #[derive(Component)]
 pub struct Smoke{pub age: f32}
@@ -124,7 +127,7 @@ pub fn drive(
 
             let compression = RAY_LENGTH - hit.distance;
 
-            let spring = (compression * 16000.0 - velocity.dot(up) * 3000.0).max(0.0);
+            let spring = (compression * 26000.0 - velocity.dot(up) * 3000.0).max(0.0);
 
             
             let angle = if i < 2 { steer } else { 0.0 }; // nur vorne lenken
@@ -159,7 +162,7 @@ pub fn flip_car(
     if car.up().y < 0.0 {
         println!("Flip the car back with R");
         car.translation.y += 4.0;
-        car.rotate_local_x(90.0);
+        car.rotate_local_x(180.0);
     }
 }
 
@@ -173,7 +176,7 @@ fn crash_damage(
 
         if dv > CRASH_THRESHOLD {
             println!("Crashed");
-            health.0 -= (dv - CRASH_THRESHOLD) * 20.0; // Crash stärke hier ändern TODO
+            health.0 -= (dv - CRASH_THRESHOLD) * 5.0; // Crash stärke hier ändern TODO
             println!("{}", health.0)
         }
     }
@@ -229,12 +232,30 @@ fn update_smoke(
     }
 }
 
+// Eigentlich könnte man hier gut traits anwenden, alle sachen mit health sollten eine tot methode haben
 fn check_for_kaputt_car(
-    cars: Query<(&Car, &Health, Entity, Has<Driving>), Without<Wreck>>,
+    cars: Query<(&Car, &Health, Entity, Has<Driving>), (Without<Wreck>, Without<DeathTimer>)>,
     mut commands: Commands,
 ) {
     for (_car, health, entity, _is_driven) in cars {
         if health.0 < 0.0 {
+            // Einen Timer, nachdem das Ding erst richtig explodiert
+            commands.entity(entity).insert(DeathTimer(Timer::from_seconds(0.7, TimerMode::Once)));
+            //commands.entity(entity).insert(Wreck);
+        }
+    }
+}
+
+fn check_for_explosion_timer(
+    cars: Query<(&Health, Entity, &mut DeathTimer), Without<Wreck>>,
+    mut commands: Commands,
+    time: Res<Time>,
+) {
+    let dt = time.delta();
+    for (_health, entity, mut timer) in cars {
+        timer.0.tick(dt);
+        if timer.0.just_finished() {
+            println!("1");
             commands.entity(entity).insert(Wreck);
         }
     }
@@ -248,7 +269,7 @@ fn destroy_car(
     mut explosion: MessageWriter<Explosion>,
 ) {
     for (car, transform) in &cars {
-        explosion.write(Explosion { center: transform.translation, strength: 8.0, impulse: 1200.0, damage: 20.0, source: Some(car) });
+        explosion.write(Explosion { center: transform.translation, strength: 8.0, impulse: 1200.0, damage: 100.0, source: Some(car) });
         for child in children.iter_descendants(car) {
             let Ok(mut handle) = mesh_mats.get_mut(child) else { continue; };
             let Some(original) = materials.get(&handle.0) else { continue; };

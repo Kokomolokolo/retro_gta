@@ -1,6 +1,4 @@
-use std::default;
-
-use avian3d::{collision::collider::{Collider, ColliderDisabled}, dynamics::rigid_body::{LockedAxes, RigidBody, RigidBodyDisabled}};
+use avian3d::prelude::*;
 use bevy::prelude::*;
 
 use crate::{car::{Car, Wreck}, explosion::Explosion, player::movement::walk};
@@ -47,12 +45,13 @@ fn spawn_player(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut ma
         Collider::capsule(0.5, 2.0),
         Transform::from_xyz(0.0, 10.0, 0.0),
         LockedAxes::ROTATION_LOCKED,
+        Mass(60.0),
     ));
 }
 
 pub fn enter_car(
     keys: Res<ButtonInput<KeyCode>>,
-    player: Single<(Entity, &Transform), With<Player>>,
+    player: Single<(Entity, &Transform), (With<Player>, Without<Wreck>)>,
     cars: Query<(Entity, &Transform), With<Car>>,
     mut next: ResMut<NextState<PlayerState>>,
     mut commands: Commands,
@@ -103,6 +102,6 @@ fn explode_around_player(
     player: Single<(&mut Transform, Entity), With<Player>>,
 ) {
     if keys.just_pressed(KeyCode::KeyE) {
-        explode.write(Explosion { center: player.0.translation, strength: 15.0, impulse: 100.0, damage: 10.0, source: Some(player.1) });
+        explode.write(Explosion { center: player.0.translation, strength: 15.0, impulse: 100.0, damage: 20.0, source: Some(player.1) });
     }
 }

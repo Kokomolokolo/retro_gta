@@ -12,7 +12,7 @@ impl Plugin for ExplosionPlugin {
     fn build(&self, app: &mut App) {
         app.add_message::<Explosion>();
         app.add_systems(FixedUpdate, (handle_explosions, handle_explosion_animation));
-        app.add_systems(Update, (update_particles));
+        app.add_systems(Update, update_particles);
     }
 }
 
@@ -49,6 +49,7 @@ pub fn handle_explosions(
             let falloff = 1.0 - (dist / e.strength).clamp(0.0, 1.0);
 
             // Hier auch schaden schreiben
+            damage.write(Damage { target: entity, amount: e.damage * falloff });
             if let Ok(mut forces) = bodies.get_mut(entity) {
                 let dir = (offset / dist);
                 forces.apply_linear_impulse(dir * e.impulse * falloff);
@@ -56,6 +57,7 @@ pub fn handle_explosions(
         }
     }
 }
+
 // TODO: Hier noch ein Point Light spawnen
 pub fn handle_explosion_animation(
     mut explosions: MessageReader<Explosion>,
